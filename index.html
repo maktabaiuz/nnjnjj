@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>🌸 Gullar Do'koni</title>
+
+  <!-- Telegram Web App SDK — majburiy -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Playfair Display (display) + DM Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    // Tailwind konfiguratsiyasi — maxsus ranglar va shriftlar
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Playfair Display"', 'serif'],
+            body:    ['"DM Sans"', 'sans-serif'],
+          },
+          colors: {
+            rose:   { DEFAULT: '#e8647a', dark: '#c44d62', light: '#f5a0b0' },
+            petal:  { DEFAULT: '#fce4ec', dark: '#f8bbd0' },
+            leaf:   { DEFAULT: '#4caf7d', dark: '#388e5f' },
+            cream:  { DEFAULT: '#fdf6f0', dark: '#f5e8dc' },
+            deep:   { DEFAULT: '#1a0a10' },
+          },
+          backdropBlur: { xs: '2px' },
+          animation: {
+            'float':      'float 6s ease-in-out infinite',
+            'fade-in':    'fadeIn 0.5s ease forwards',
+            'slide-up':   'slideUp 0.4s ease forwards',
+            'bounce-in':  'bounceIn 0.35s cubic-bezier(.36,.07,.19,.97)',
+            'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
+          },
+          keyframes: {
+            float:      { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+            fadeIn:     { from: { opacity: '0' }, to: { opacity: '1' } },
+            slideUp:    { from: { opacity: '0', transform: 'translateY(20px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+            bounceIn:   { '0%': { transform: 'scale(0.8)' }, '50%': { transform: 'scale(1.15)' }, '100%': { transform: 'scale(1)' } },
+            pulseSoft:  { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.7' } },
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ── Asosiy CSS o'zgaruvchilari ─────────────────────────────────────── */
+    :root {
+      --blur-sm:  12px;
+      --blur-md:  20px;
+      --blur-lg:  32px;
+      --glass-bg: rgba(255, 255, 255, 0.18);
+      --glass-border: rgba(255, 255, 255, 0.35);
+      --shadow-glass: 0 8px 32px rgba(180, 80, 100, 0.15);
+      --tg-bg: var(--tg-theme-bg-color, #1a0a10);
+    }
+
+    /* ── Global stillar ────────────────────────────────────────────────── */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--tg-bg);
+      color: #fff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animatsiyali fon gradiyenti ───────────────────────────────────── */
+    .bg-bloom {
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%,  rgba(232, 100, 122, 0.35) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 90%,  rgba(200,  60, 100, 0.3)  0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 60% 40%,  rgba(252, 180, 200, 0.15) 0%, transparent 55%),
+        linear-gradient(160deg, #1a0a10 0%, #2d0f1a 50%, #1a0a10 100%);
+      background-attachment: fixed;
+    }
+
+    /* ── Glassmorphism karta ────────────────────────────────────────────── */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--blur-md));
+      -webkit-backdrop-filter: blur(var(--blur-md));
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
+    }
+
+    .glass-dark {
+      background: rgba(30, 10, 18, 0.55);
+      backdrop-filter: blur(var(--blur-lg));
+      -webkit-backdrop-filter: blur(var(--blur-lg));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* ── Mahsulot kartasi ──────────────────────────────────────────────── */
+    .product-card {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .product-card:active {
+      transform: scale(0.97);
+    }
+
+    /* ── Kategoriya tab ────────────────────────────────────────────────── */
+    .cat-tab {
+      transition: all 0.2s ease;
+      border-bottom: 2px solid transparent;
+    }
+    .cat-tab.active {
+      border-bottom-color: #e8647a;
+      color: #e8647a;
+    }
+
+    /* ── Savatcha badge ────────────────────────────────────────────────── */
+    .cart-badge {
+      display: none;
+      animation: bounceIn 0.35s cubic-bezier(.36,.07,.19,.97);
+    }
+    .cart-badge.visible { display: flex; }
+
+    /* ── Tugma press effekti ───────────────────────────────────────────── */
+    .btn-press { transition: transform 0.1s ease, filter 0.1s ease; }
+    .btn-press:active { transform: scale(0.94); filter: brightness(0.9); }
+
+    /* ── Scrollbar ─────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(232,100,122,0.4); border-radius: 2px; }
+
+    /* ── Floating petals ───────────────────────────────────────────────── */
+    .petal { position: fixed; pointer-events: none; font-size: 1.2rem; opacity: 0.15; z-index: 0; }
+
+    /* ── Cart overlay ──────────────────────────────────────────────────── */
+    .cart-overlay {
+      transform: translateY(100%);
+      transition: transform 0.4s cubic-bezier(0.34, 1.2, 0.64, 1);
+    }
+    .cart-overlay.open { transform: translateY(0); }
+
+    /* ── Shimmer loading ───────────────────────────────────────────────── */
+    .shimmer {
+      background: linear-gradient(90deg,
+        rgba(255,255,255,0.05) 25%,
+        rgba(255,255,255,0.12) 50%,
+        rgba(255,255,255,0.05) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ── Quantity stepper ──────────────────────────────────────────────── */
+    .qty-btn {
+      width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      background: rgba(232,100,122,0.2);
+      border: 1px solid rgba(232,100,122,0.4);
+      color: #e8647a;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .qty-btn:active { transform: scale(0.88); background: rgba(232,100,122,0.4); }
+  </style>
+</head>
+
+<body class="bg-bloom font-body">
+
+  <!-- ══ Floating dekorativ gullar (background) ═══════════════════════════ -->
+  <div class="petal" style="top:8%;  left:5%;  animation: float 7s ease-in-out infinite;">🌸</div>
+  <div class="petal" style="top:25%; right:4%; animation: float 5s ease-in-out 1s infinite;">🌺</div>
+  <div class="petal" style="top:60%; left:3%;  animation: float 8s ease-in-out 2s infinite;">🌷</div>
+  <div class="petal" style="bottom:15%; right:6%; animation: float 6s ease-in-out 0.5s infinite;">🌼</div>
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+  <header class="glass-dark sticky top-0 z-40 px-4 py-3">
+    <div class="flex items-center justify-between max-w-lg mx-auto">
+
+      <!-- Logo -->
+      <div class="flex items-center gap-2">
+        <span class="text-2xl animate-pulse-soft">🌸</span>
+        <div>
+          <h1 class="font-display text-lg leading-none text-white font-bold tracking-tight">
+            Gul Bog'i
+          </h1>
+          <p class="text-xs text-rose-light/70 leading-none">premium gullar do'koni</p>
+        </div>
+      </div>
+
+      <!-- Savatcha tugmasi -->
+      <button id="cart-btn"
+              onclick="toggleCart()"
+              class="relative btn-press glass rounded-xl px-3 py-2 flex items-center gap-2">
+        <span class="text-xl">🛒</span>
+        <span class="text-sm font-medium text-white" id="cart-total-mini">0 so'm</span>
+        <!-- Badge (mahsulotlar soni) -->
+        <span id="cart-badge"
+              class="cart-badge absolute -top-2 -right-2 w-5 h-5 bg-rose rounded-full
+                     text-xs font-bold text-white items-center justify-center
+                     border border-white/30">
+          0
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ HERO BANNER ══════════════════════════════════════════════════════ -->
+  <section class="relative z-10 px-4 pt-5 pb-2 max-w-lg mx-auto">
+    <div class="glass rounded-3xl px-6 py-5 text-center overflow-hidden relative">
+      <!-- Dekorativ doira -->
+      <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full
+                  bg-rose/20 blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-8 -left-8 w-24 h-24 rounded-full
+                  bg-rose-light/15 blur-2xl pointer-events-none"></div>
+
+      <div class="text-4xl mb-2 animate-float">💐</div>
+      <h2 class="font-display text-2xl font-bold text-white mb-1">
+        Eng <em class="italic text-rose-light">nafis</em> gullar
+      </h2>
+      <p class="text-sm text-white/60 leading-relaxed">
+        Sevganlaringizni hayratda qoldiring — toza, yangi,<br>
+        maftunkor gullar bilan 🌿
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ KATEGORIYA TABLAR ════════════════════════════════════════════════ -->
+  <nav class="sticky top-[60px] z-30 px-4 pt-4 pb-0 max-w-lg mx-auto">
+    <div class="glass-dark rounded-2xl p-1 flex gap-1 overflow-x-auto" id="cat-tabs">
+      <!-- Dinamik qo'shiladi JS orqali -->
+      <div class="shimmer rounded-xl h-10 w-28 flex-shrink-0"></div>
+      <div class="shimmer rounded-xl h-10 w-28 flex-shrink-0"></div>
+      <div class="shimmer rounded-xl h-10 w-28 flex-shrink-0"></div>
+    </div>
+  </nav>
+
+  <!-- ══ MAHSULOTLAR GRIDI ════════════════════════════════════════════════ -->
+  <main class="relative z-10 px-4 py-4 max-w-lg mx-auto pb-32" id="products-grid">
+    <!-- Shimmer loading kartalari -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="shimmer rounded-3xl h-52"></div>
+      <div class="shimmer rounded-3xl h-52"></div>
+      <div class="shimmer rounded-3xl h-52"></div>
+      <div class="shimmer rounded-3xl h-52"></div>
+    </div>
+  </main>
+
+  <!-- ══ SAVATCHA OVERLAY ══════════════════════════════════════════════════ -->
+  <div id="cart-overlay"
+       class="cart-overlay fixed inset-x-0 bottom-0 z-50 glass-dark rounded-t-3xl
+              max-h-[80vh] flex flex-col"
+       style="max-width: 512px; margin: 0 auto;">
+
+    <!-- Overlay boshlig'i -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🛒</span>
+        <h3 class="font-display text-lg font-bold text-white">Savatcham</h3>
+        <span id="cart-count-badge"
+              class="text-xs bg-rose/30 border border-rose/50 text-rose-light
+                     px-2 py-0.5 rounded-full">0 ta</span>
+      </div>
+      <button onclick="toggleCart()"
+              class="btn-press text-white/50 hover:text-white text-2xl leading-none px-2">
+        ×
+      </button>
+    </div>
+
+    <!-- Savatcha mahsulotlari ro'yxati -->
+    <div id="cart-items" class="flex-1 overflow-y-auto px-5 py-3 space-y-3">
+      <!-- Dinamik qo'shiladi -->
+    </div>
+
+    <!-- Jami va buyurtma tugmasi -->
+    <div class="px-5 py-4 border-t border-white/10">
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-white/60 text-sm">Jami summa:</span>
+        <span id="cart-total-big"
+              class="font-display text-2xl font-bold text-white">
+          0 so'm
+        </span>
+      </div>
+      <button id="checkout-btn"
+              onclick="checkout()"
+              class="btn-press w-full bg-gradient-to-r from-rose to-rose-dark
+                     text-white font-semibold text-base py-4 rounded-2xl
+                     shadow-lg shadow-rose/30 flex items-center justify-center gap-2">
+        <span>🌸</span>
+        <span>Buyurtma berish</span>
+        <span class="ml-1 text-white/70 text-sm" id="checkout-total-label"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay backdrop -->
+  <div id="cart-backdrop"
+       onclick="toggleCart()"
+       class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden"
+       style="max-width: 512px; margin: 0 auto;"></div>
+
+  <!-- ══ TOAST NOTIFICATION ════════════════════════════════════════════════ -->
+  <div id="toast"
+       class="fixed top-20 left-1/2 -translate-x-1/2 z-[100]
+              glass rounded-2xl px-4 py-2.5 text-sm text-white font-medium
+              flex items-center gap-2 shadow-lg
+              transition-all duration-300 opacity-0 pointer-events-none">
+    <span id="toast-icon">✅</span>
+    <span id="toast-text">Savatga qo'shildi</span>
+  </div>
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       JAVASCRIPT — Asosiy mantiq
+  ═══════════════════════════════════════════════════════════════════════════ -->
+  <script>
+  // ── Telegram Web App SDK ni ishga tushirish ─────────────────────────────
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();                          // SDK tayyor
+    tg.expand();                         // To'liq ekranga kengaytirish
+    tg.MainButton.hide();                // Dastlab asosiy tugmani yashirish
+    tg.enableClosingConfirmation();      // Yopishda tasdiqlash
+  }
+
+  // ── Holat o'zgaruvchilari ────────────────────────────────────────────────
+  let categories  = [];      // [ {id, name, icon, slug}, ... ]
+  let products    = [];      // [ {id, category_id, name, price, ...}, ... ]
+  let cart        = {};      // { productId: {product, qty} }
+  let activeCatId = null;    // Hozirgi faol kategoriya ID si
+
+  // ── API URL — mahalliy ishga tushirishda o'zgartiring ───────────────────
+  const API_BASE = window.location.origin;   // Masalan: https://your-domain.com
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // MA'LUMOTLARNI YUKLASH
+  // ════════════════════════════════════════════════════════════════════════
+
+  /** Barcha kategoriyalarni serverdan yuklash */
+  async function loadCategories() {
+    try {
+      const res  = await fetch(`${API_BASE}/api/categories`);
+      categories = await res.json();
+    } catch (err) {
+      console.error('Kategoriyalar yuklanmadi:', err);
+      // Demo rejim — serverga ulanilmasa
+      categories = [
+        { id: 1, name: 'Atirgullar',   icon: '🌹', slug: 'roses'    },
+        { id: 2, name: 'Buketlar',     icon: '💐', slug: 'bouquets' },
+        { id: 3, name: 'Xona gullari', icon: '🪴', slug: 'indoor'   },
+      ];
+    }
+    renderCategoryTabs();
+    if (categories.length) {
+      activeCatId = categories[0].id;
+      await loadProducts(activeCatId);
+    }
+  }
+
+  /** Mahsulotlarni serverdan yuklash */
+  async function loadProducts(categoryId) {
+    // Skeleton ko'rsatish
+    document.getElementById('products-grid').innerHTML = `
+      <div class="grid grid-cols-2 gap-3">
+        ${[...Array(4)].map(() => '<div class="shimmer rounded-3xl h-52"></div>').join('')}
+      </div>`;
+
+    try {
+      const url = categoryId
+        ? `${API_BASE}/api/products?category_id=${categoryId}`
+        : `${API_BASE}/api/products`;
+      const res = await fetch(url);
+      products  = await res.json();
+    } catch (err) {
+      console.error('Mahsulotlar yuklanmadi:', err);
+      // Demo ma'lumotlar
+      products = getDemoProducts(categoryId);
+    }
+
+    renderProducts(products);
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // RENDER FUNKSIYALARI
+  // ════════════════════════════════════════════════════════════════════════
+
+  /** Kategoriya tablarini chizish */
+  function renderCategoryTabs() {
+    const container = document.getElementById('cat-tabs');
+    container.innerHTML = categories.map((cat, i) => `
+      <button onclick="switchCategory(${cat.id})"
+              data-cat="${cat.id}"
+              class="cat-tab flex-shrink-0 flex items-center gap-1.5
+                     px-4 py-2 rounded-xl text-sm font-medium
+                     text-white/60 hover:text-white transition-all
+                     ${i === 0 ? 'active !text-rose-light' : ''}">
+        <span>${cat.icon}</span>
+        <span>${cat.name}</span>
+      </button>
+    `).join('');
+  }
+
+  /** Mahsulot kartalarini chizish */
+  function renderProducts(prods) {
+    if (!prods.length) {
+      document.getElementById('products-grid').innerHTML = `
+        <div class="text-center py-20 text-white/40">
+          <div class="text-5xl mb-3">🌿</div>
+          <p class="text-sm">Bu kategoriyada mahsulot yo'q</p>
+        </div>`;
+      return;
+    }
+
+    const grid = prods.map((p, idx) => {
+      const inCart   = cart[p.id] ? cart[p.id].qty : 0;
+      const addedCls = inCart ? 'ring-2 ring-rose/60' : '';
+      return `
+        <div class="product-card glass rounded-3xl overflow-hidden flex flex-col
+                    ${addedCls} animate-fade-in"
+             style="animation-delay:${idx * 0.06}s">
+          <!-- Mahsulot rasmi (emoji placeholder) -->
+          <div class="relative bg-gradient-to-br from-rose/10 to-petal/5
+                      h-28 flex items-center justify-center text-5xl
+                      border-b border-white/10">
+            ${p.image_url || '🌸'}
+            ${inCart ? `<div class="absolute top-2 right-2 bg-rose text-white text-xs
+                                    font-bold w-5 h-5 rounded-full flex items-center
+                                    justify-center shadow">${inCart}</div>` : ''}
+          </div>
+
+          <!-- Ma'lumotlar -->
+          <div class="flex flex-col flex-1 p-3 gap-2">
+            <h3 class="text-sm font-semibold text-white leading-tight line-clamp-2">
+              ${p.name}
+            </h3>
+            ${p.description ? `<p class="text-xs text-white/40 leading-snug line-clamp-2">${p.description}</p>` : ''}
+            <div class="mt-auto flex items-center justify-between gap-1">
+              <span class="text-rose-light font-bold text-sm whitespace-nowrap">
+                ${formatPrice(p.price)}
+              </span>
+              <button onclick="addToCart(${p.id})"
+                      class="btn-press glass-dark rounded-xl px-3 py-1.5
+                             text-xs font-medium text-white flex items-center gap-1
+                             hover:bg-rose/20 transition-colors">
+                <span>+</span>
+                <span class="hidden xs:inline">Qo'sh</span>
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('products-grid').innerHTML =
+      `<div class="grid grid-cols-2 gap-3">${grid}</div>`;
+  }
+
+  /** Savatcha elementlarini render qilish */
+  function renderCartItems() {
+    const container = document.getElementById('cart-items');
+    const items     = Object.values(cart);
+
+    if (!items.length) {
+      container.innerHTML = `
+        <div class="text-center py-14 text-white/30">
+          <div class="text-5xl mb-3 animate-float">🛒</div>
+          <p class="text-sm">Savatchangiz bo'sh</p>
+          <p class="text-xs mt-1">Mahsulotlar qo'shish uchun "+" tugmasini bosing</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = items.map(({ product: p, qty }) => `
+      <div class="glass rounded-2xl flex items-center gap-3 p-3 animate-slide-up">
+        <!-- Emoji icon -->
+        <div class="w-12 h-12 rounded-xl bg-rose/10 border border-rose/20
+                    flex items-center justify-center text-2xl flex-shrink-0">
+          ${p.image_url || '🌸'}
+        </div>
+
+        <!-- Nomi va narx -->
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium text-white leading-tight truncate">${p.name}</p>
+          <p class="text-xs text-rose-light">${formatPrice(p.price)} / dona</p>
+        </div>
+
+        <!-- Miqdor boshqaruvi -->
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button class="qty-btn" onclick="changeQty(${p.id}, -1)">−</button>
+          <span class="text-white font-bold text-sm w-5 text-center">${qty}</span>
+          <button class="qty-btn" onclick="changeQty(${p.id}, +1)">+</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // SAVATCHA LOGIKA
+  // ════════════════════════════════════════════════════════════════════════
+
+  /** Mahsulotni savatga qo'shish */
+  function addToCart(productId) {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+
+    if (cart[productId]) {
+      cart[productId].qty++;
+    } else {
+      cart[productId] = { product, qty: 1 };
+    }
+
+    updateCartUI();
+    renderProducts(products);   // Kartadagi badge ni yangilash
+    showToast('✅', `${product.image_url || '🌸'} Savatga qo'shildi!`);
+
+    // Telegram haptic feedback
+    tg?.HapticFeedback?.impactOccurred('light');
+  }
+
+  /** Miqdorni o'zgartirish (savatcha ichidan) */
+  function changeQty(productId, delta) {
+    if (!cart[productId]) return;
+    cart[productId].qty += delta;
+
+    if (cart[productId].qty <= 0) {
+      delete cart[productId];
+    }
+
+    updateCartUI();
+    renderCartItems();
+    renderProducts(products);
+
+    tg?.HapticFeedback?.selectionChanged();
+  }
+
+  /** Savatcha UI elementlarini yangilash */
+  function updateCartUI() {
+    const items    = Object.values(cart);
+    const totalQty = items.reduce((s, i) => s + i.qty, 0);
+    const total    = items.reduce((s, i) => s + i.qty * i.product.price, 0);
+
+    // Badge
+    const badge = document.getElementById('cart-badge');
+    badge.textContent = totalQty;
+    if (totalQty > 0) badge.classList.add('visible');
+    else              badge.classList.remove('visible');
+
+    // Mini total (header)
+    document.getElementById('cart-total-mini').textContent =
+      totalQty ? formatPrice(total) : '0 so\'m';
+
+    // Katta total (overlay)
+    document.getElementById('cart-total-big').textContent  = formatPrice(total);
+    document.getElementById('cart-count-badge').textContent = `${totalQty} ta`;
+    document.getElementById('checkout-total-label').textContent =
+      totalQty ? `· ${formatPrice(total)}` : '';
+
+    // Telegram asosiy tugmasini boshqarish
+    if (tg?.MainButton) {
+      if (totalQty > 0) {
+        tg.MainButton.setText(`🌸 Buyurtma — ${formatPrice(total)}`);
+        tg.MainButton.show();
+        tg.MainButton.onClick(checkout);
+      } else {
+        tg.MainButton.hide();
+      }
+    }
+  }
+
+  /** Savatcha overlay ni ochish/yopish */
+  function toggleCart() {
+    const overlay  = document.getElementById('cart-overlay');
+    const backdrop = document.getElementById('cart-backdrop');
+    const isOpen   = overlay.classList.contains('open');
+
+    if (isOpen) {
+      overlay.classList.remove('open');
+      backdrop.classList.add('hidden');
+    } else {
+      renderCartItems();
+      overlay.classList.add('open');
+      backdrop.classList.remove('hidden');
+      tg?.HapticFeedback?.impactOccurred('medium');
+    }
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // BUYURTMA BERISH (CHECKOUT)
+  // ════════════════════════════════════════════════════════════════════════
+
+  function checkout() {
+    const items = Object.values(cart);
+    if (!items.length) {
+      showToast('⚠️', 'Savatchangiz bo\'sh!');
+      return;
+    }
+
+    // Botga yuboriladigan ma'lumotlarni tayyorlash
+    const payload = {
+      items: items.map(({ product: p, qty }) => ({
+        id:    p.id,
+        name:  p.name,
+        price: p.price,
+        qty,
+        emoji: p.image_url || '🌸',
+      })),
+      total: items.reduce((s, i) => s + i.qty * i.product.price, 0),
+    };
+
+    if (tg?.sendData) {
+      // ✅ Haqiqiy Telegram kontekstida — botga yuborish
+      tg.sendData(JSON.stringify(payload));
+    } else {
+      // 🔧 Brauzerda ochilganda (test rejimi)
+      console.log('📦 Buyurtma (demo):', payload);
+      showToast('📦', `Buyurtma: ${formatPrice(payload.total)}`);
+      alert(`Demo rejim!\n\nBuyurtma:\n${payload.items.map(i=>`${i.emoji} ${i.name} × ${i.qty}`).join('\n')}\n\nJami: ${formatPrice(payload.total)}`);
+    }
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // KATEGORIYA ALMASHTIRISH
+  // ════════════════════════════════════════════════════════════════════════
+
+  async function switchCategory(catId) {
+    activeCatId = catId;
+
+    // Tab stillarini yangilash
+    document.querySelectorAll('.cat-tab').forEach(btn => {
+      const isActive = parseInt(btn.dataset.cat) === catId;
+      btn.classList.toggle('active',        isActive);
+      btn.classList.toggle('!text-rose-light', isActive);
+      btn.classList.toggle('text-white/60',  !isActive);
+    });
+
+    await loadProducts(catId);
+    tg?.HapticFeedback?.selectionChanged();
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // YORDAMCHI FUNKSIYALAR
+  // ════════════════════════════════════════════════════════════════════════
+
+  /** Narxni formatlash: 120000 → "120,000 so'm" */
+  function formatPrice(n) {
+    return new Intl.NumberFormat('uz-UZ').format(n) + ' so\'m';
+  }
+
+  let toastTimer = null;
+  /** Toast xabarini ko'rsatish */
+  function showToast(icon, text) {
+    const el = document.getElementById('toast');
+    document.getElementById('toast-icon').textContent = icon;
+    document.getElementById('toast-text').textContent = text;
+
+    el.classList.remove('opacity-0', 'pointer-events-none');
+    el.classList.add('opacity-100');
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('opacity-100');
+      el.classList.add('opacity-0', 'pointer-events-none');
+    }, 2200);
+  }
+
+  /** Demo mahsulotlar (server ulana olmagan holat uchun) */
+  function getDemoProducts(catId) {
+    const all = [
+      { id:1,  category_id:1, name:'Qizil atirgul',  description:'Klassik qizil atirgul 🌹',       price:15000,  image_url:'🌹' },
+      { id:2,  category_id:1, name:'Oq atirgul',     description:'Nozik oq atirgul ✨',             price:18000,  image_url:'🤍' },
+      { id:3,  category_id:1, name:'Sariq atirgul',  description:'Quyoshday yorqin ☀️',            price:16000,  image_url:'💛' },
+      { id:4,  category_id:1, name:'Pushti atirgul', description:'Muloyim pushti 🩷',               price:17000,  image_url:'🩷' },
+      { id:5,  category_id:2, name:'Mini buket',     description:'5 ta gul 💝',                     price:85000,  image_url:'💐' },
+      { id:6,  category_id:2, name:'Standart buket', description:'11 ta gul 🎉',                    price:180000, image_url:'🎀' },
+      { id:7,  category_id:2, name:'Premium buket',  description:'25 ta gul 👑',                    price:350000, image_url:'👑' },
+      { id:8,  category_id:2, name:"To'y buket",     description:'Kelin uchun 💍',                  price:450000, image_url:'💍' },
+      { id:9,  category_id:3, name:'Monstera',       description:'Katta bargli xona o\'simligi 🌿', price:120000, image_url:'🌿' },
+      { id:10, category_id:3, name:'Fikus',          description:'Chiroyli shajarali 🌳',           price:95000,  image_url:'🌳' },
+      { id:11, category_id:3, name:'Kaktus to\'plami',description:'5 xil kaktus 🌵',               price:65000,  image_url:'🌵' },
+      { id:12, category_id:3, name:'Orkideya',       description:'Nafis gul 🌸',                    price:200000, image_url:'🌸' },
+    ];
+    return catId ? all.filter(p => p.category_id === catId) : all;
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // ISHGA TUSHIRISH
+  // ════════════════════════════════════════════════════════════════════════
+  loadCategories();
+  </script>
+
+</body>
+</html>
